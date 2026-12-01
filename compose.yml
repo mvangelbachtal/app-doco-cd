@@ -57,7 +57,7 @@ services:
     cap_drop:
       - ALL
   webhook-gateway:
-    image: node:26.13.1-alpine
+    image: node:26.14.0-alpine
     restart: unless-stopped
     user: node
     read_only: true
