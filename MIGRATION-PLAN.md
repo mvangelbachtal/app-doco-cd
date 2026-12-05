@@ -20,8 +20,9 @@ Use `secrets.env` as the VPS-only file name. It is not a Doco-CD-only convention
 
 - Store `/opt/doco-cd/secrets.env` only on the VPS; set mode `600`.
 - Put `GIT_ACCESS_TOKEN`, `WEBHOOK_SECRET`, and app variables there.
+- Load the file with the controller's service-level `env_file` so every variable is injected without maintaining a duplicate list in `compose.yml`.
 - Set `PASS_ENV=true` on Doco-CD so app Compose interpolation receives those variables.
-- `PASS_ENV` is global: every deployment can see every controller environment variable. Use app-prefixed names such as `UMAMI_APP_SECRET` and `MONITORING_UMAMI_DB_PASSWORD`; prefixes prevent collisions, not visibility.
+- `PASS_ENV` is global: every deployment can see every variable in the controller environment. Use app-prefixed names such as `UMAMI_APP_SECRET` and `MONITORING_UMAMI_DB_PASSWORD`; prefixes prevent collisions, not visibility.
 - Commit `secrets.env.example` with variable names and safe defaults only.
 - Do not commit real `.env`, `secrets.env`, certificates, database files, or backups.
 - If an app uses a service-level Compose `env_file`, handle it explicitly. Doco-CD's `PASS_ENV` supplies interpolation variables; it does not create a missing file inside the cloned repository. Either remove that `env_file` in favor of explicit environment entries, or copy the required secret file into the managed clone during cutover and document that exception.
@@ -44,7 +45,7 @@ The controller repository contains Doco-CD's Compose file, webhook gateway, poll
 - Mount the Docker socket directly initially, or use a socket proxy with only the endpoints required for Compose deployment.
 - Manage the controller manually from a stable VPS checkout. Keep `SELF_UPDATE_ENABLED=false`, exclude its repository from `poll-config.yml`, and disable any GitHub webhook for that repository.
 - Use a pinned Doco-CD image version; review and upgrade it deliberately. Other application repositories remain automatically deployed.
-- Use `/opt/doco-cd/secrets.env` with Compose for every manual deployment. `PASS_ENV` supplies the listed variables to application deployments.
+- The controller's service-level `env_file` loads `/opt/doco-cd/secrets.env` directly, so manual controller commands do not need a CLI `--env-file` option. `PASS_ENV` supplies those variables to application deployments. The app-specific variables therefore do not need duplicate entries in this repository's `compose.yml`.
 - `GIT_AUTH_DOMAINS` scopes the global GitHub App credentials and Git access token to `github.com`, matching the repositories in `poll-config.yml`. Update the allowlist if deployments need authenticated access to other Git hosts; do not add hosts that should not receive these credentials.
 - Doco-CD 0.137.0 uses `API_KEYS` instead of `API_SECRET`. To keep REST API access during the upgrade, replace `API_SECRET` in the VPS secret file with a single-line YAML/JSON list such as `API_KEYS='[{"key":"<existing-api-secret>","role":"full"}]'`, substituting the existing key securely. Use a valid JSON string if the key contains special characters. An empty `API_KEYS` disables the REST API. Remove `API_SECRET` and `API_SECRET_FILE` from the container environment even if empty; they prevent startup. Recreate the container with `docker compose up -d` after changing environment variables.
 - Keep the controller data in the explicit named volume `doco-cd_data`. The GitHub App key is an intentional absolute host bind mount at `/opt/doco-cd/doco-cd.private-key.pem`, outside the Git clone.
@@ -66,10 +67,10 @@ Confirm the running container's Compose project is `doco-cd` with `docker inspec
 
 ```sh
 git pull --ff-only
-docker compose --project-name doco-cd --env-file /opt/doco-cd/secrets.env config --quiet
-docker compose --project-name doco-cd --env-file /opt/doco-cd/secrets.env pull
-docker compose --project-name doco-cd --env-file /opt/doco-cd/secrets.env up -d
-docker compose --project-name doco-cd --env-file /opt/doco-cd/secrets.env ps
+docker compose --project-name doco-cd config --quiet
+docker compose --project-name doco-cd pull
+docker compose --project-name doco-cd up -d
+docker compose --project-name doco-cd ps
 docker logs --tail 100 doco-cd
 ```
 
