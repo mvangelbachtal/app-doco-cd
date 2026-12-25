@@ -2,7 +2,7 @@ x-doco-cd-host: &doco-cd-host doco-cd.mv-angelbachtal.de
 
 services:
   doco-cd:
-    image: ghcr.io/kimdre/doco-cd:0.144.0
+    image: ghcr.io/kimdre/doco-cd:0.145.1
     container_name: doco-cd
     restart: unless-stopped
     depends_on:
